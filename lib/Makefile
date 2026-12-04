@@ -25,6 +25,7 @@ all: debug release
 #
 
 SRC = \
+  mms_addr.c \
   mms_attachment.c \
   mms_attachment_image.c \
   mms_attachment_jpeg.c \

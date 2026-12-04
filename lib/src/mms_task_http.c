@@ -17,6 +17,7 @@
 
 #include "mms_task_http.h"
 
+#include "mms_addr.h"
 #include "mms_connection.h"
 #include "mms_file_util.h"
 #include "mms_lib_log.h"
@@ -122,6 +123,7 @@ enum mms_http_soup_message_signals {
 /* Transfer context */
 typedef struct mms_http_transfer {
     MMSConnection* connection;
+    MMSAddr* netif_addr;
     MMSRoute* mmsc_route;
     MMSRoute** dns_routes;
     MMSMtu* mtu_limit;
@@ -372,6 +374,7 @@ mms_http_transfer_new(
         MMSHttpTransfer* tx = g_new0(MMSHttpTransfer, 1);
 
         tx->proxy_uri = mms_http_proxy_uri(connection);
+        tx->netif_addr = mms_addr_new(connection->netif, connection->address);
         tx->mtu_limit = mms_mtu_new(connection->netif, MAX_MMS_MTU);
         tx->message = soup_message_new_from_uri(method, soup_uri);
         tx->connection = mms_connection_ref(connection);
@@ -415,6 +418,7 @@ mms_http_transfer_free(
             g_object_unref(tx->session);
         }
         g_object_unref(tx->message);
+        mms_addr_unref(tx->netif_addr);
         mms_connection_unref(tx->connection);
         if (tx->send_data) g_bytes_unref(tx->send_data);
         gutil_object_unref(tx->receive_stream);

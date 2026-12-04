@@ -59,6 +59,7 @@ typedef struct mms_engine_connection {
     gulong connmgr_handler_id[CONNMGR_HANDLER_COUNT];
     char* imsi;
     char* path;
+    char* address;
     char** dns;
 } MMSEngineConnection;
 
@@ -217,10 +218,18 @@ mms_engine_connection_interface_changed(
 
 static
 void
-mms_engine_connection_update_dns(
+mms_engine_connection_update_settings(
     MMSEngineConnection* self)
 {
     const OfonoConnCtxSettings* settings = self->context->settings;
+
+    g_free(self->address);
+    if (settings && settings->address && settings->address[0]) {
+        self->address = g_strdup(settings->address);
+    } else {
+        self->address = NULL;
+    }
+    self->connection.address = self->address;
 
     g_strfreev(self->dns);
     if (settings && settings->dns && settings->dns[0]) {
@@ -237,7 +246,7 @@ mms_engine_connection_settings_changed(
     OfonoConnCtx* context,
     void* arg)
 {
-    mms_engine_connection_update_dns(THIS(arg));
+    mms_engine_connection_update_settings(THIS(arg));
 }
 
 static
@@ -350,7 +359,7 @@ mms_engine_connection_setup_context(
         conn->netif = context->ifname;
         GDEBUG("Interface: %s", conn->netif);
     }
-    mms_engine_connection_update_dns(self);
+    mms_engine_connection_update_settings(self);
 
     /* Track context property changes */
     self->context_handler_id[CONTEXT_HANDLER_ACTIVE] =
@@ -616,6 +625,7 @@ mms_engine_connection_dispose(
         self->context = NULL;
     }
     self->connection.netif = NULL;
+    self->connection.address = NULL;
     G_OBJECT_CLASS(PARENT_CLASS)->dispose(object);
 }
 
@@ -636,6 +646,7 @@ mms_engine_connection_finalize(
     mms_connman_unref(self->cm);
     g_free(self->imsi);
     g_free(self->path);
+    g_free(self->address);
     g_strfreev(self->dns);
     G_OBJECT_CLASS(PARENT_CLASS)->finalize(object);
 }
